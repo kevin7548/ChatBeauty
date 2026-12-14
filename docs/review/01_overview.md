@@ -32,7 +32,7 @@ ChatBeauty는 "사용자 상황 텍스트 → 뷰티 상품 Top-5 + 추천 이�
 ```
 ChatBeauty/
 ├── CLAUDE.md                 # Claude Code용 프로젝트 지침 (작업 단위 진행 규칙, 아키텍처 요약)
-├── README.md / README.ko.md  # 프로젝트 소개(영/한): 파이프라인, 모델 지표, 기술 스택, 데모
+├── README.md / README.en.md  # 프로젝트 소개(한/영): 파이프라인, 모델 지표, 기술 스택, 데모
 ├── TODO.md                   # 남은 작업의 단일 출처 (라이브 URL, 로드맵)
 ├── .gitignore                # 루트 규칙: .env*, ml/data/**, ml/model/**, *.pkl/*.safetensors/*.jsonl 등 제외
 │

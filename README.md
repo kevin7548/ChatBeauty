@@ -1,21 +1,22 @@
-# ChatBeauty - LLM & RAG-based Amazon Beauty Product Recommendation System
+# ChatBeauty - LLM & RAG 기반 아마존 뷰티 상품 추천 시스템
 
-> Read this in: English | [한국어](README.ko.md)
-> System architecture: [docs/architecture.md](docs/architecture.md)
+> Read this in: [English](README.en.md) | 한국어
+> 시스템 아키텍처 상세: [docs/architecture.md](docs/architecture.md)
 
-ChatBeauty is a service that recommends **personalized cosmetics based on the user's skin type, concerns, and preferences, along with explanations for each recommendation.**
+ChatBeauty는 사용자의 피부 타입, 피부 고민, 선호 조건을 기반으로
+**개인 맞춤형 화장품을 추천하고 추천 이유까지 설명해주는 서비스**입니다.
 
-> "Which cosmetics are right for me?"
-> "Are the ingredients safe?"
-> "There are so many options — how do I choose?"
+> "어떤 화장품이 나한테 맞을까?"
+> "성분은 괜찮을까?"
+> "종류는 많은데 뭘 골라야 할지 모르겠어…"
 
-Built to solve these common dilemmas.
+이런 고민을 해결하기 위해 만들어졌습니다.
 
 ---
 
 ## Demo
 
-**Live:** https://chatbeauty-mu.vercel.app (free-tier stack — first request after idle may cold-start)
+**라이브:** https://chatbeauty-mu.vercel.app (무료 티어 — 유휴 후 첫 요청은 콜드 스타트가 있을 수 있음)
 
 ![ChatBeauty Demo](images/demo_video.gif)
 
@@ -27,32 +28,35 @@ Built to solve these common dilemmas.
 
 ### What is ChatBeauty?
 
-ChatBeauty is an AI recommendation system that suggests the most suitable cosmetics based on natural language queries and skin information.
+ChatBeauty는 자연어로 입력한 사용자 질의와 피부 정보를 기반으로
+가장 적합한 화장품을 추천하는 AI 추천 시스템입니다.
 
-Rather than simply recommending popular products, the core goal is to explain:
+단순 인기 제품 추천이 아니라,
 
-- Why this product suits you
-- Which ingredients are beneficial
+- 왜 이 제품이 나에게 맞는지
+- 어떤 성분이 도움이 되는지
+
+를 함께 설명하는 것이 핵심 목표입니다.
 
 ### Expected Impact
 
-- Reflects user **skin type, concerns, and preferences**
-- Recommendations based on large-scale cosmetics data
-- **Explainable recommendations**
-- Reduces uncertainty in product selection
+- 사용자 **피부 타입, 고민, 선호 조건 반영**
+- 대규모 화장품 데이터 기반 추천
+- 추천 결과에 대한 **설명 제공**
+- 선택에 대한 불확실성 감소
 
-> Not "best-selling products,"
-> but **"the right products for you."**
+> 즉, "많이 팔린 제품"이 아니라
+> **"나에게 맞는 제품"을 추천합니다.**
 
 ---
 
 ## Service Pipeline
 
-The pipeline consists of 3 stages from user scenario input to recommendation results.
+사용자 시나리오 입력부터 추천 결과까지 3단계로 구성됩니다.
 
-1. **Retrieval**: Encode user scenario with fine-tuned BGE-M3, extract Top-100 candidates via an **in-memory FAISS HNSW index** (cosine similarity), then fetch their metadata from PostgreSQL
-2. **Re-ranking**: Use LightGBM (LambdaRank) with 10 metadata features (price, rating, review count, etc.) to select Top-5
-3. **Explanation**: Gemini 2.5 Flash generates personalized recommendation reasons for all 5 products in a single API call based on the user's scenario and actual review data
+1. **Retrieval**: Fine-tuned BGE-M3로 사용자 시나리오를 인코딩하고, **인메모리 FAISS HNSW 인덱스**로 코사인 유사도 Top-100 후보를 검색한 뒤 메타데이터는 PostgreSQL에서 조회
+2. **Re-ranking**: LightGBM (LambdaRank)으로 가격, 평점, 리뷰 수 등 10개 메타데이터 피처를 활용하여 Top-5 선정
+3. **Explanation**: Gemini 2.5 Flash가 사용자 시나리오와 실제 리뷰 데이터를 기반으로 5개 상품에 대한 추천 이유를 한 번의 API 호출로 생성
 
 ![Service Pipeline](images/service_pipeline.png)
 
@@ -76,17 +80,17 @@ The pipeline consists of 3 stages from user scenario input to recommendation res
 
 ### Data Preprocessing
 
-**Problem**: Ensuring reliability of user review data
+**문제 상황**: 사용자 리뷰 데이터에 대한 신뢰성 확보
 
-**Solution**:
-- Excessive reviews relative to activity time: users who wrote 10+ reviews within 1 hour
-- Rating variance-based: users with 5+ reviews who gave identical ratings for all
+**해결 방법**:
+- 활동 시간 대비 리뷰 과다: 1시간 이내 리뷰를 10개 이상 작성한 유저
+- 평점 분산 기반: 리뷰 수가 5개 이상인 유저 중 모든 평점을 동일하게 작성한 유저
 
-→ Users meeting any of the above criteria were classified as suspected abnormal users → ~0.3% of user data removed
+→ 위 조건 중 하나라도 만족할 경우 비정상 의심 유저로 분류 → 약 0.3% 유저 데이터 제거
 
 ### Data Pipeline
 
-Apache Beam pipeline processes raw data:
+Apache Beam 파이프라인으로 원본 데이터를 처리합니다:
 
 ```
 All_Beauty.jsonl + meta_All_Beauty.jsonl
@@ -94,11 +98,11 @@ All_Beauty.jsonl + meta_All_Beauty.jsonl
        ▼
   Parse → Validate → Aggregate → Join
        │
-       ├──→ PostgreSQL (112,578 products + metadata + review stats)
-       └──→ training_pairs.jsonl (BGE-M3 fine-tuning data)
+       ├──→ PostgreSQL (112,578 products + 메타데이터 + 리뷰 통계)
+       └──→ training_pairs.jsonl (BGE-M3 fine-tuning 학습 데이터)
 ```
 
-A separate script (`embed_products.py`) computes BGE-M3 embeddings and stores them in the database.
+별도 스크립트(`embed_products.py`)로 BGE-M3 임베딩을 계산하여 DB에 저장합니다.
 
 ### Database Schema
 
@@ -110,30 +114,30 @@ A separate script (`embed_products.py`) computes BGE-M3 embeddings and stores th
 
 ### Architecture
 
-ChatBeauty uses a Two-Tower architecture.
+ChatBeauty는 Two-Tower 기반 구조를 사용합니다.
 
-- **Query Tower**: User scenario text → Fine-tuned BGE-M3 → 1024-dim vector
-- **Item Tower**: Title + review keywords + description summary + features → Fine-tuned BGE-M3 → stored in PostgreSQL + pgvector
-- **Fine-tuning**: MultipleNegativesRankingLoss, two approaches (review text-based / LLM-generated query-based)
+- **Query Tower**: 사용자 시나리오 텍스트 → Fine-tuned BGE-M3 → 1024-dim 벡터
+- **Item Tower**: 제목 + 리뷰 키워드 + 설명 요약 + 특성 → Fine-tuned BGE-M3 → PostgreSQL + pgvector 저장
+- **Fine-tuning**: MultipleNegativesRankingLoss, 두 가지 접근법 (리뷰 텍스트 기반 / LLM 생성 쿼리 기반)
 
 ![model architecture](images/model_architecture.png)
 
 ### Candidate Generation (Retrieval)
 
-**Item Tower**: Combines 4 text fields into `embedding_text`
-- `[Title]` Product name
-- `[Review Keywords]` Keywords extracted from reviews via Llama 3.1 (WHO/WHEN/WHY)
-- `[Description Summary]` Product description summarized by Llama 3.1
-- `[Features]` Product features
+**Item Tower**: 4가지 텍스트를 결합하여 `embedding_text` 구성
+- `[Title]` 상품명
+- `[Review Keywords]` Llama 3.1로 리뷰에서 추출한 키워드 (WHO/WHEN/WHY)
+- `[Description Summary]` Llama 3.1로 요약한 상품 설명
+- `[Features]` 상품 특성
 
-**User Tower**: Trained using review text as queries; at inference, encodes the user's natural language scenario as the query
+**User Tower**: 학습 시 리뷰 텍스트를 query로 사용하여 학습하고, 서비스 시 사용자가 입력한 자연어 시나리오를 query로 인코딩
 
-**Fine-tuning Approach A — Review-based (adopted)**
+**Fine-tuning 방법 A — Review-based (채택)**
 
-Raw review text as query, item's `embedding_text` as positive
+Raw review 텍스트를 query로, item의 `embedding_text`를 positive로 사용하여 학습
 
-| Item | Value |
-|------|-------|
+| 항목 | 값 |
+|------|-----|
 | Loss | MultipleNegativesRankingLoss |
 | Training Pairs | ~1M |
 | Epochs | 2 |
@@ -142,14 +146,14 @@ Raw review text as query, item's `embedding_text` as positive
 | **Valid Recall@100** | 0.176 (zero-shot) → **0.334** |
 | **Test Recall@100** | 0.176 (zero-shot) → **0.341** |
 
-> Measured 2026-10-25 (valid) and 2026-11-03 (test) under identical conditions (exact search, current corpus, 62,669 queries each) — see `experiments/B/RESULTS.md`. The earlier figures (0.2015 → 0.3543, Test 0.3728) came from a ChromaDB-era index whose item text likely included review keywords from the valid/test period, so they are no longer used.
+> 2026-10-25(valid)와 2026-11-03(test)에 같은 조건(정확 검색, 현재 코퍼스, 각 62,669 쿼리)으로 측정한 값이다(`experiments/B/RESULTS.md`). 기존 수치(0.2015 → 0.3543, Test 0.3728)는 ChromaDB 시절 인덱스에서 나왔고, 상품 텍스트에 valid·test 기간 리뷰 키워드가 섞였을 가능성이 커서 더 이상 쓰지 않는다.
 
-**Fine-tuning Approach B — Generated Query (experimental)**
+**Fine-tuning 방법 B — Generated Query (실험)**
 
-Natural language queries generated from reviews via Llama 3.1 (excluded: negative reviews + rating < 4.0 + rating_number < 20)
+Llama 3.1로 리뷰에서 생성한 자연어 쿼리 사용 (제외 조건: 부정 리뷰 + rating < 4.0 + rating_number < 20)
 
-| Item | Value |
-|------|-------|
+| 항목 | 값 |
+|------|-----|
 | Training Pairs | ~100K |
 | Batch Size | 16 |
 | **Valid Recall@100** | 0.0543 → **0.1092** |
@@ -157,88 +161,87 @@ Natural language queries generated from reviews via Llama 3.1 (excluded: negativ
 
 ### Re-ranking
 
-1-stage retrieval alone lacks purchase-oriented ranking, so a 2-stage structure was applied for refined re-ranking of candidates.
+1-stage Retrieval만으로는 구매 관점의 정렬이 부족하여, 후보를 정교하게 재정렬하는 2-stage 구조를 적용했습니다.
 
-**Model**: LightGBM (leaf-wise approach focuses on top-rank patterns → better suited for NDCG@5)
+**모델 선정**: LightGBM (Leaf-wise 방식이 상위 랭크 패턴에 집중 → NDCG@5에 더 적합)
 
-Training data: 36.4M candidate rows (364K queries x 100 candidates)
+학습 데이터: 36.4M candidate rows (364K queries x 100 candidates)
 
 | Metric | Value |
 |--------|-------|
 | **NDCG@5** | 0.3655 |
 | **NDCG@10** | 0.4015 |
 
-**Features** (10):
+**Features** (10개):
 
-| Feature | Description |
-|---------|-------------|
-| `retrieval_score` | BGE-M3 cosine similarity |
-| `review_cnt` | Total review count |
-| `vp_review_cnt` | Verified purchase review count |
-| `vp_ratio` | Verified purchase ratio |
-| `recent_review_cnt` | Recent review count |
-| `avg_rating` | Average rating |
-| `rating_std` | Rating standard deviation |
-| `avg_review_len` | Average review length |
-| `log_median_price` | Log-transformed median price |
-| `price_cnt` | Number of price samples |
+| Feature | 설명 |
+|---------|------|
+| `retrieval_score` | BGE-M3 코사인 유사도 |
+| `review_cnt` | 전체 리뷰 수 |
+| `vp_review_cnt` | 구매 인증 리뷰 수 |
+| `vp_ratio` | 구매 인증 리뷰 비율 |
+| `recent_review_cnt` | 최근 리뷰 수 |
+| `avg_rating` | 평균 평점 |
+| `rating_std` | 평점 표준 편차 |
+| `avg_review_len` | 평균 리뷰 길이 |
+| `log_median_price` | 로그 변환 중간 가격 |
+| `price_cnt` | 가격 샘플 수 |
 
-### Recommendation Explanation
+### 추천 설명문 생성
 
-For the final Top-5 products, **Gemini 2.5 Flash** generates personalized recommendation reasons based on the user's input scenario and item metadata (features, details, top_reviews). All 5 explanations are generated in a single API call to minimize latency.
+Top-5 추천 상품에 대해 **Gemini 2.5 Flash**가 사용자 입력 시나리오와 상품 메타데이터(features, details, top_reviews)를 기반으로 개인화된 추천 이유를 생성합니다. 5개 상품의 설명을 단일 API 호출로 처리하여 지연시간을 최소화합니다.
 
 ---
 
 ## Production Latency
 
-Measured on the free-tier Hugging Face Space (shared CPU):
+무료 티어 Hugging Face Space(공유 CPU) 기준 측정값:
 
-| Stage | Time |
-|-------|------|
-| Retrieval (BGE-M3 encode + in-memory FAISS) | ~1,600ms |
+| 단계 | 시간 |
+|------|------|
+| Retrieval (BGE-M3 인코딩 + 인메모리 FAISS) | ~1,600ms |
 | Reranking (LightGBM) | ~850ms |
 | Explanation (Gemini 2.5 Flash, thinking off) | ~2,400ms |
 | **Total** | **~4,800ms** |
 
-> The earlier ~1.4s figure was on paid Cloud Run (now retired). On free shared CPU the BGE-M3
-> query encoding and the Gemini call dominate; both are tracked as optimizations in `TODO.md`
-> (ONNX query encoder, etc.).
+> 기존 ~1.4초는 유료 Cloud Run(폐기됨) 기준이었습니다. 무료 공유 CPU에서는 BGE-M3 쿼리 인코딩과
+> Gemini 호출이 지연을 좌우하며, 둘 다 `TODO.md`의 최적화 항목(ONNX 쿼리 인코더 등)으로 추적 중입니다.
 
 ---
 
-## Deployment Architecture (free-tier, $0)
+## Deployment Architecture (무료 티어, $0)
 
-> The paid Google Cloud deployment (Cloud Run / Cloud SQL / GCS) was retired on 2026-06-02 to
-> avoid cost. ChatBeauty now runs entirely on free tiers.
+> 유료 Google Cloud 배포(Cloud Run / Cloud SQL / GCS)는 비용 절감을 위해 2026-06-02에 폐기했습니다.
+> 현재는 전부 무료 티어에서 동작합니다.
 
 ```
 Vercel (Frontend)                 Hugging Face Space (Docker, FastAPI)
 ──────────────────               ─────────────────────────────────────
-React + TypeScript  ──API call──▶ in-memory FAISS ─▶ Top-100 asins
+React + TypeScript  ──API call──▶ 인메모리 FAISS ─▶ Top-100 asins
                                         │                  │
                           ┌─────────────┼──────────────────┤
                           ▼             ▼                  ▼
-                     Supabase      HF Hub (models +    Gemini API
-                  Postgres+pgvector  FAISS index,       (2.5 Flash,
-                  metadata+features   loaded into RAM)   free tier)
+                     Supabase      HF Hub (모델 +      Gemini API
+                  Postgres+pgvector  FAISS 인덱스,       (2.5 Flash,
+                  메타데이터+피처      RAM에 로드)         무료 티어)
                   112K products
 ```
 
-- **Frontend**: Vercel (static hosting, CDN) — `https://chatbeauty-mu.vercel.app`
-- **Backend**: Hugging Face Docker Space (16 GB RAM free) — fits the ~2.1 GB BGE-M3
-- **Database**: Supabase PostgreSQL + pgvector (`halfvec`) — **metadata + reranking features only**
-- **Vector search**: an **in-memory FAISS HNSW index** loaded on the Space (an in-DB index would
-  exceed Supabase's 500 MB free cap; exact scan was ~40 s/query)
-- **Models + index**: Hugging Face Hub, downloaded at Space startup
-- **Explanations**: Google AI Studio (free-tier Gemini key)
+- **Frontend**: Vercel (정적 호스팅, CDN) — `https://chatbeauty-mu.vercel.app`
+- **Backend**: Hugging Face Docker Space (무료 16GB RAM — ~2.1GB BGE-M3 적재 가능)
+- **Database**: Supabase PostgreSQL + pgvector (`halfvec`) — **메타데이터 + 리랭킹 피처만**
+- **벡터 검색**: 백엔드 **인메모리 FAISS HNSW 인덱스** (DB 내 인덱스는 Supabase 500MB 무료 한도 초과,
+  인덱스 없는 정확 검색은 ~40초/쿼리)
+- **모델 + 인덱스**: Hugging Face Hub, Space 시작 시 다운로드
+- **설명 생성**: Google AI Studio 무료 티어 Gemini 키
 
-Full runbook: [deploy/hf-space/DEPLOY.md](deploy/hf-space/DEPLOY.md).
+전체 런북: [deploy/hf-space/DEPLOY.md](deploy/hf-space/DEPLOY.md).
 
 ---
 
 ## Quick Start
 
-### Local (Docker)
+### 로컬 실행 (Docker)
 
 ```bash
 cd backend
@@ -254,16 +257,16 @@ python -m ml.pipeline.run \
   --database-url=postgresql://chatbeauty:chatbeauty@localhost:5432/chatbeauty
 ```
 
-See [docs/development.md](docs/development.md) for the full end-to-end local setup.
+전체 로컬 셋업 절차는 [docs/development.md](docs/development.md)를 참고하세요.
 
-### Free-tier Deployment (Supabase + HF Space + Vercel)
+### 무료 배포 (Supabase + HF Space + Vercel)
 
-The whole stack runs at $0: load Supabase, push the models + FAISS index to the HF Hub, deploy the
-backend as a Hugging Face Docker Space, and point Vercel at it. Step-by-step runbook:
-**[deploy/hf-space/DEPLOY.md](deploy/hf-space/DEPLOY.md)**.
+전 과정을 $0로 운영합니다: Supabase 적재 → 모델 + FAISS 인덱스를 HF Hub에 업로드 →
+백엔드를 Hugging Face Docker Space로 배포 → Vercel `VITE_API_URL`을 Space로 지정.
+단계별 런북: **[deploy/hf-space/DEPLOY.md](deploy/hf-space/DEPLOY.md)**.
 
-> The retired paid-GCP deployment (Cloud Run / Cloud SQL) is documented in the History section of
-> [docs/deployment.md](docs/deployment.md#history--how-the-deployment-got-here).
+> 폐기된 유료 GCP 배포(Cloud Run / Cloud SQL) 이력은
+> [docs/deployment.md](docs/deployment.md#history--how-the-deployment-got-here)의 History 절에 정리했습니다.
 
 ---
 
@@ -281,17 +284,17 @@ backend as a Hugging Face Docker Space, and point Vercel at it. Step-by-step run
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat&logo=supabase&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white)
 
-| Category | Technologies |
-|----------|-------------|
+| 분류 | 기술 |
+|------|------|
 | **Frontend** | React, TypeScript, Vite, Vercel |
 | **Backend** | FastAPI, Uvicorn, Docker |
 | **Embedding** | BAAI/bge-m3 (fine-tuned), sentence-transformers |
-| **Vector search** | FAISS (in-memory HNSW) |
+| **벡터 검색** | FAISS (인메모리 HNSW) |
 | **Database** | PostgreSQL 16 + pgvector (`halfvec`) — Supabase |
-| **LLM** | Llama 3.1:8B (keyword extraction), Gemini 2.5 Flash via `google-genai` (explanations) |
+| **LLM** | Llama 3.1:8B (키워드 추출), Gemini 2.5 Flash via `google-genai` (추천 설명) |
 | **Re-ranking** | LightGBM (LambdaRank) |
 | **Data Pipeline** | Apache Beam (DirectRunner) |
-| **Deployment** (free-tier) | Hugging Face Space (backend), Supabase (DB), HF Hub (models+index), Vercel (frontend) |
+| **Deployment** (무료 티어) | Hugging Face Space (백엔드), Supabase (DB), HF Hub (모델+인덱스), Vercel (프론트) |
 
 ---
 
@@ -300,51 +303,51 @@ backend as a Hugging Face Docker Space, and point Vercel at it. Step-by-step run
 ```
 .
 ├── backend/
-│   ├── app/                     # FastAPI API server
-│   │   ├── api/routes/          #   /recommend endpoint
+│   ├── app/                     # FastAPI API 서버
+│   │   ├── api/routes/          #   /recommend 엔드포인트
 │   │   ├── services/            #   retrieval, reranking, explanation
-│   │   ├── models/              #   Pydantic schemas
-│   │   └── middleware/          #   latency logging
-│   ├── sql/init.sql             #   PostgreSQL schema + pgvector
+│   │   ├── models/              #   Pydantic 스키마
+│   │   └── middleware/          #   레이턴시 로깅
+│   ├── sql/init.sql             #   PostgreSQL 스키마 + pgvector
 │   ├── Dockerfile
 │   └── docker-compose.yml
-├── ml/                          # ML pipeline & models
-│   ├── item_ranker/             #   LightGBM re-ranking library
-│   ├── pipeline/                #   Apache Beam data pipeline
-│   ├── scripts/                 #   embed_products.py (embedding computation)
-│   ├── notebooks/               #   Colab notebooks (embedding)
-│   └── model/                   #   trained models (not in git)
-├── frontend/                    # React frontend
+├── ml/                          # ML 파이프라인 및 모델
+│   ├── item_ranker/             #   LightGBM re-ranking 라이브러리
+│   ├── pipeline/                #   Apache Beam 데이터 파이프라인
+│   ├── scripts/                 #   embed_products.py (임베딩 계산)
+│   ├── notebooks/               #   Colab 노트북 (임베딩)
+│   └── model/                   #   학습된 모델 (git 미포함)
+├── frontend/                    # React 프론트엔드
 ├── deploy/
 │   └── hf-space/                #   Hugging Face Space (Dockerfile, start.sh, DEPLOY.md)
-├── docs/                        # Detailed docs (architecture, api-spec, db-schema, ...)
-├── images/                      # README images
+├── docs/                        # 상세 문서 (architecture, api-spec, db-schema 등)
+├── images/                      # README 이미지
 └── README.md
 ```
 
-Detailed design docs live in [docs/](docs/) (architecture, backend-architecture, api-spec,
+상세 설계 문서는 [docs/](docs/)에 있습니다 (architecture, backend-architecture, api-spec,
 db-schema, frontend-architecture, ml-pipeline, deployment, development).
 
 ---
 
-## Evaluation
+## 자체 평가
 
-### Technical Achievements
-- **2-stage recommendation pipeline**: Bi-encoder retrieval + LightGBM reranking across 112K items
-- **In-memory FAISS vector search**: ANN retrieval (~5 ms) on the backend, with metadata + reranking features served from Postgres — chosen because an in-DB pgvector index doesn't fit the free tier
-- **LLM-based explainable recommendations**: Gemini 2.5 Flash generates all 5 product explanations in a single API call (thinking disabled for ~5× lower latency)
-- **Free-tier production deployment ($0)**: Hugging Face Space + Supabase + HF Hub + Vercel
-- **Apache Beam data pipeline**: Automated parsing, validation, aggregation, and joining of 112K products into the database
+### 기술적 성과
+- **2-stage 추천 파이프라인 구현**: Bi-encoder 기반 Retrieval과 LightGBM Reranking 단계를 분리한 112K 아이템 추천
+- **인메모리 FAISS 벡터 검색**: 백엔드에서 ANN 검색(~5ms)을 수행하고 메타데이터·리랭킹 피처는 Postgres에서 제공 — DB 내 pgvector 인덱스가 무료 티어에 맞지 않아 채택
+- **LLM 기반 설명 가능한 추천 제공**: Gemini 2.5 Flash로 5개 상품 설명을 단일 API 호출로 생성 (thinking 비활성화로 지연 ~5배 단축)
+- **무료 티어 프로덕션 배포 ($0)**: Hugging Face Space + Supabase + HF Hub + Vercel
+- **Apache Beam 데이터 파이프라인**: 리뷰/메타데이터 파싱, 검증, 집계, 조인을 자동화하여 112K 상품을 DB에 적재
 
-### Limitations
-- Limited to offline metric-based evaluation (Recall@100, NDCG@5) due to the absence of real service logs
-- Insufficient systematic evaluation criteria for LLM-generated recommendation explanations
-- Retrieval latency (~1.1s) dominates total response time
+### 한계점
+- 실제 서비스 로그가 없어, 오프라인 지표(Recall@100, NDCG@5) 중심의 제한적인 성능 평가에 머무름
+- LLM이 생성한 추천 이유에 대해 체계적인 평가 기준을 충분히 마련하지 못함
+- Retrieval 단계 지연시간(~1.1초)이 전체 응답시간의 대부분을 차지
 
-### Future Plans
-- **User behavior data-driven improvement**: Online learning and recommendation refinement using click/selection logs
-- **Multimodal extension**: Evolve into a multimodal recommendation system that analyzes user skin photos in addition to text
-- **Retrieval optimization**: vector search runs as an in-memory FAISS HNSW index; the next lever is ONNX/int8 query encoding to cut the ~1.6 s BGE-M3 encode (see `TODO.md`)
+### 향후 발전 계획
+- **사용자 행동 데이터 기반 추천 고도화**: 클릭/선택 로그를 활용한 온라인 학습 및 추천 성능 개선
+- **멀티모달 확장**: 텍스트뿐만 아니라 사용자의 피부 사진을 분석하여 추천에 반영하는 멀티모달 추천 시스템으로 고도화
+- **Retrieval 최적화**: 벡터 검색은 인메모리 FAISS HNSW로 동작 중이며, 다음 과제는 ONNX/int8 쿼리 인코딩으로 ~1.6초 BGE-M3 인코딩을 단축하는 것 (`TODO.md` 참고)
 
 ---
 
